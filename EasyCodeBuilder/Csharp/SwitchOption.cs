@@ -81,6 +81,13 @@ public static class SwitchOptionExtensions
         => switchOption.AddChild(configure);
 
     /// <summary>
+    /// Adds a case using the supplied C# expression or pattern verbatim.
+    /// Include quotes and escapes for string literals and add any required jump statement in the body.
+    /// </summary>
+    public static SwitchOption Case(this SwitchOption switchOption, string value, Action<CaesOption> configure)
+        => switchOption.AddChild(new CaesOption { Value = value }, configure);
+
+    /// <summary>
     /// add default case into switch
     /// </summary>
     /// <param name="switchOption">The switch option.</param>
