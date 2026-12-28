@@ -57,4 +57,4 @@ Tests are in `EasyCodeBuilder.Test/Csharp/`. They construct option trees and ass
 
 ## CI
 
-GitHub Actions (`ci.yml`) builds and tests on Windows, Linux and macOS, verifies package creation and checks for missing XML docs. The tests target .NET 9. Merging a library version bump into `main` triggers `nuget-publish.yml`, which publishes to NuGet, tags the commit and creates a GitHub release.
+GitHub Actions (`ci.yml`) builds and tests on Windows, Linux and macOS, verifies package creation and checks for missing XML docs. The tests target .NET 10 LTS. Both workflows install the .NET 10 SDK. Merging a library version bump into `main` triggers `nuget-publish.yml`, which publishes to NuGet, tags the commit and creates a GitHub release.
