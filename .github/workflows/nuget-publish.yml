@@ -9,7 +9,7 @@ on:
   workflow_dispatch:  # 允许手动触发
 
 env:
-  DOTNET_VERSION: '8.0.x'
+  DOTNET_VERSION: '9.0.x'
   PROJECT_PATH: 'EasyCodeBuilder/EasyCodeBuilder.csproj'
   PACKAGE_OUTPUT_DIRECTORY: ${{ github.workspace }}/output
   NUGET_SOURCE_URL: 'https://api.nuget.org/v3/index.json'
@@ -76,14 +76,8 @@ jobs:
     - name: 🔨 Build project
       run: dotnet build ${{ env.PROJECT_PATH }} --configuration Release --no-restore
       
-    - name: 🧪 Run tests (if exists)
-      run: |
-        if [ -d "tests" ] || [ -d "test" ] || [ -d "Tests" ] || [ -d "Test" ]; then
-          echo "Running tests..."
-          dotnet test --configuration Release --no-build --verbosity normal
-        else
-          echo "No test projects found, skipping tests"
-        fi
+    - name: 🧪 Run tests
+      run: dotnet test EasyCodeBuilder.Test/EasyCodeBuilder.Test.csproj --configuration Release
       
   publish:
     name: 📦 Publish to NuGet

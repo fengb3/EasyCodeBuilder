@@ -7,7 +7,7 @@ on:
     branches: [ main, master, develop ]
 
 env:
-  DOTNET_VERSION: '8.0.x'
+  DOTNET_VERSION: '9.0.x'
   PROJECT_PATH: 'EasyCodeBuilder/EasyCodeBuilder.csproj'
 
 jobs:
@@ -35,14 +35,7 @@ jobs:
       run: dotnet build ${{ env.PROJECT_PATH }} --configuration Release --no-restore
       
     - name: 🧪 Run tests
-      run: |
-        if [ -d "tests" ] || [ -d "test" ] || [ -d "Tests" ] || [ -d "Test" ]; then
-          echo "Running tests..."
-          dotnet test --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage"
-        else
-          echo "No test projects found, skipping tests"
-        fi
-      shell: bash
+      run: dotnet test EasyCodeBuilder.Test/EasyCodeBuilder.Test.csproj --configuration Release --collect:"XPlat Code Coverage"
       
     - name: 📦 Test package creation
       run: dotnet pack ${{ env.PROJECT_PATH }} --configuration Release --no-build --output ./test-packages

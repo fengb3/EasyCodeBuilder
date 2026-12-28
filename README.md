@@ -80,7 +80,7 @@ For detailed documentation and examples, see this README and the test project ex
 
 ## 🏗️ Architecture
 
-EasyCodeBuilder v0.1.0 uses a configuration-based approach with option objects:
+EasyCodeBuilder uses a configuration-based approach with option objects:
 
 | Component | Description |
 |-----------|-------------|
@@ -393,11 +393,79 @@ class DayHelper
 </div>
 </div>
 
+### Expression-first control flow
+
+Pass the expression before the callback to keep each condition next to its body.
+The original configuration callbacks still work and can be mixed with these overloads.
+
+```csharp
+using Fengb3.EasyCodeBuilder.Csharp;
+
+var code = Code.Create()
+    .Switch("format", s => s
+        .Case("\"json\"", c => c.AppendLine("WriteJson();", "return;"))
+        .Case("string text when text.Length > 0", c => c.AppendLine("Write(text);", "return;"))
+        .Default(d => d.AppendLine("throw new ArgumentException();")))
+    .Build();
+```
+
+`Case` writes C# source verbatim. Include quotes and escapes for string literals
+and supply any `break`, `return` or `throw` yourself. The same style works with
+`If`, `ElseIf`, `While` and `Foreach`. For a loop, use either
+`Foreach("var item in items", body => ...)` or `Foreach("var", "item", "items", body => ...)`.
+
+### Custom blocks and render fragments
+
+Use `Block` on any code option for a header such as `await foreach` or `lock`.
+You can also pass a complete method signature, as in `type.Block("public void Run()", body => ...)`.
+The configuration callback runs once when you add the block. Each `Build()`
+then runs the registered `Render` fragments in order on the current builder,
+using its indentation and delimiters.
+
+```csharp
+using Fengb3.EasyCodeBuilder;
+using Fengb3.EasyCodeBuilder.Csharp;
+
+static void EmitItem(CodeBuilder cb) => cb.AppendLine("await writer.WriteAsync(item);");
+
+var body = Code.Create().Block("await foreach (var item in stream)", loop =>
+{
+    loop.If("item is null", skip => skip.AppendLine("continue;"));
+    loop.Render(EmitItem);
+    loop.AppendLine("await writer.FlushAsync();");
+});
+
+var code = body.Build();
+```
+
+### Writing directly to a CodeBuilder
+
+Use `using (cb.Block(...))` to share a builder across helpers. Leaving the scope
+restores indentation and writes the closing delimiter and optional suffix,
+even on an early return or exception. Use `cb.CodeBlock(...)` when a callback
+already provides the body. Use `cb.Indent` for indentation alone.
+
+```csharp
+using Fengb3.EasyCodeBuilder;
+
+var cb = new CodeBuilder(' ', 2, "\n{", "}");
+using (cb.Block("switch (format)"))
+{
+    cb.CodeBlock(body => body.AppendLine("return WriteJson();"), prefix: "case \"json\":");
+    cb.AppendLine("default:");
+    using (cb.Indent)
+    {
+        cb.AppendLine("return WriteText();");
+    }
+}
+var code = cb.ToString();
+```
+
 ## 🎯 Key Concepts
 
 ### Option-Based Configuration
 
-EasyCodeBuilder v0.1.0 uses a configuration-based approach where you:
+To generate code from options, follow these steps.
 
 1. **Create option objects** - Each code construct has a corresponding option class
 2. **Configure properties** - Use `With*` methods or set properties directly

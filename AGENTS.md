@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This guide is for coding agents working in this repository.
 
 ## Project Overview
 
@@ -23,9 +23,9 @@ The core rendering pipeline is: **Option objects** configure code structure, the
 ### Key classes and their roles
 
 - **`CodeOption`** (`Csharp/CodeOption.cs`) — Base class for all code constructs. Has two delegate hooks: `BeforeChildren` and `OnChildren` (both `CodeRenderFragment`). Children are added by composing delegates onto `OnChildren`.
-- **`CodeBuilder`** (`CodeBuilder.cs`) — Indentation-aware string builder. `CodeBlock()` opens a `{` block, increments depth, invokes content, then closes `}`. Supports configurable indent char/count and block delimiters.
+- **`CodeBuilder`** (`CodeBuilder.cs`) — Indentation-aware string builder. Both `using (cb.Block(...))` and the callback form `cb.CodeBlock(...)` use the configured indentation and block delimiters.
 - **`CodeRenderFragment`** (`CodeRenderFragment.cs`) — `delegate CodeBuilder CodeRenderFragment(CodeBuilder builder)` — the type for all render hooks.
-- **`Code`** (`Csharp/Code.cs`) — Static entry point. `Create()` returns a `CodeOption`. Contains `AddChild<TParent,TChild>()` which creates a child option, configures it, and appends its `Build` to the parent's `OnChildren`.
+- **`Code`** (`Csharp/Code.cs`) — Static entry point. `Create()` returns a `CodeOption`. `AddChild()` and `Block()` configure children once. `Render()` registers a fragment that runs on each build.
 
 ### Option hierarchy
 
@@ -57,4 +57,4 @@ Tests are in `EasyCodeBuilder.Test/Csharp/`. They construct option trees and ass
 
 ## CI
 
-GitHub Actions (`ci.yml`): builds on Windows/Linux/macOS with .NET 8 SDK, runs tests, verifies package creation, checks for missing XML docs. Publishing (`nuget-publish.yml`) auto-detects version bumps on main.
+GitHub Actions (`ci.yml`) builds and tests on Windows, Linux and macOS, verifies package creation and checks for missing XML docs. The tests target .NET 9. Merging a library version bump into `main` triggers `nuget-publish.yml`, which publishes to NuGet, tags the commit and creates a GitHub release.

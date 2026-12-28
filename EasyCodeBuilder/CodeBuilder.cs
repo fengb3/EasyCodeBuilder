@@ -80,6 +80,29 @@ public class CodeBuilder
     /// </summary>
     public IDisposable Indent => new Indenter(this);
 
+    private sealed class BlockScope : IDisposable
+    {
+        private CodeBuilder? _builder;
+        private readonly string? _suffix;
+
+        public BlockScope(CodeBuilder builder, string? suffix)
+        {
+            _builder = builder;
+            _suffix = suffix;
+            builder.Depth++;
+        }
+
+        public void Dispose()
+        {
+            var builder = _builder;
+            if (builder is null) return;
+
+            _builder = null;
+            builder.Depth--;
+            builder.WriteBlockEnd(_suffix);
+        }
+    }
+
     #endregion
 
     #region 构造函数
@@ -264,43 +287,44 @@ public class CodeBuilder
     }
 
     /// <summary>
+    /// 写入代码块开头并增加缩进。退出 <c>using</c> 作用域时恢复缩进并写入代码块结尾。
+    /// </summary>
+    /// <param name="prefix">块开始符号前的文本，省略时创建匿名块。</param>
+    /// <param name="suffix">块结束符号后的文本。</param>
+    /// <returns>用于关闭当前代码块的作用域。</returns>
+    public IDisposable Block(string? prefix = null, string? suffix = null)
+    {
+        WriteBlockStart(prefix);
+        return new BlockScope(this, suffix);
+    }
+
+    private void WriteBlockStart(string? prefix)
+    {
+        var header = prefix + _blockStart;
+        if (header.Length > 0)
+            AppendLine(header);
+    }
+
+    private void WriteBlockEnd(string? suffix)
+    {
+        var footer = _blockEnd + suffix;
+        if (footer.Length > 0)
+            AppendLine(footer);
+    }
+
+    /// <summary>
     /// 添加代码块
     /// </summary>
     public CodeBuilder CodeBlock(CodeRenderFragment? fragment, string? prefix = null, string? surfix = null)
     {
-        string header;
-        if (prefix is null)
-        {
-            // 无前缀版本：仅使用块开始符号
-            header = _blockStart;
-        }
-        else
-        {
-            // 有前缀版本：组合前缀和块开始符号
-            header = prefix + _blockStart;
-        }
-
-        if (!string.IsNullOrEmpty(header))
-        {
-            AppendLine(header);
-        }
-
+        WriteBlockStart(prefix);
         using (Indent)
         {
             fragment?.Invoke(this);
         }
 
-        string footer = _blockEnd;
-        if (!string.IsNullOrEmpty(surfix))
-        {
-            footer += surfix;
-        }
-
-        if (!string.IsNullOrEmpty(footer))
-        {
-            AppendLine(footer);
-        }
-
+        // Preserve partial output if the callback throws.
+        WriteBlockEnd(surfix);
         return this;
     }
 
